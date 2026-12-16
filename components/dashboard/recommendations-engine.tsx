@@ -115,7 +115,7 @@ export default function RecommendationsEngine({ result }: RecommendationsEngineP
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                     <div className="flex items-center gap-3">
                       <h4 className="text-lg font-semibold text-white">{tool.tool}</h4>
-                      <Badge variant={tool.status === "Overpaying" ? "error" : tool.status === "Optimization Available" ? "warning" : "success"}>
+                      <Badge variant={tool.status === "Overpaying" ? "error" : tool.status === "Optimized" ? "success" : "warning"}>
                         {tool.status}
                       </Badge>
                     </div>
@@ -139,7 +139,7 @@ export default function RecommendationsEngine({ result }: RecommendationsEngineP
                       </p>
                     </div>
                     <div className="rounded-xl bg-green-500/5 border border-green-500/20 p-3">
-                      <p className="text-xs text-green-300 uppercase tracking-wider">Optimized</p>
+                      <p className="text-xs text-green-300 uppercase tracking-wider">{tool.status === "Pricing unverified" ? "Unchanged" : "Optimized"}</p>
                       <p className="mt-2 text-2xl font-bold text-green-400">
                         ${tool.optimizedSpend}
                         <span className="text-xs text-green-300 font-normal">/mo</span>

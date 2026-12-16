@@ -380,6 +380,14 @@ describe("login", () => {
     );
   });
 
+  it("returns a retry message without issuing a session if the database is unavailable", async () => {
+    mocks.userFindUnique.mockRejectedValueOnce(new Error("sensitive connection details"));
+    const response = await loginAction(undefined, loginForm());
+    expect(response?.errors?._form).toEqual(["Sign-in is temporarily unavailable. Please try again."]);
+    expect(mocks.createSession).not.toHaveBeenCalled();
+    expect(redirect).not.toHaveBeenCalled();
+  });
+
   it("rejects a wrong password without creating a session", async () => {
     mocks.userFindUnique.mockResolvedValue({
       id: "u1",

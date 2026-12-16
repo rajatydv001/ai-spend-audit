@@ -31,7 +31,7 @@ export default function DashboardPage() {
 }
 
 function DashboardContent() {
-  const [audits, setAudits] = useState<{ id: string; createdAt: string; totalSavings: number; totalCurrentSpend: number; optimizationScore: number }[]>([]);
+  const [audits, setAudits] = useState<{ id: string; createdAt: string; totalSavings: number; totalCurrentSpend: number; optimizationScore: number | null }[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedResult, setSelectedResult] = useState<AggregateAuditResult | null>(null);
   const [selectedAuditId, setSelectedAuditId] = useState<string | null>(null);
@@ -179,9 +179,12 @@ function DashboardContent() {
 
   const latest = audits[0];
   const totalSavings = audits.reduce((s, a) => s + a.totalSavings, 0);
-  const avgScore = audits.length > 0
-    ? Math.round(audits.reduce((s, a) => s + a.optimizationScore, 0) / audits.length)
-    : 0;
+  const verifiedScores = audits.flatMap(({ optimizationScore }) =>
+    optimizationScore === null ? [] : [optimizationScore]
+  );
+  const avgScore = verifiedScores.length
+    ? Math.round(verifiedScores.reduce((total, score) => total + score, 0) / verifiedScores.length)
+    : null;
 
   return (
     <motion.div
@@ -276,7 +279,7 @@ function DashboardContent() {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <MetricCard icon="🔍" label="Total Audits" value={audits.length} gradient="from-blue-500/10 to-black/40" />
         <MetricCard icon="💰" label="Total Savings Found" value={totalSavings} prefix="$" formatter={(v) => v.toLocaleString()} gradient="from-green-500/10 to-black/40" />
-        <MetricCard icon="📊" label="Avg Optimization Score" value={avgScore} suffix="/100" gradient="from-purple-500/10 to-black/40" />
+        <MetricCard icon="📊" label="Avg Optimization Score" value={avgScore} suffix="/100" delta={avgScore === null ? "Pricing unverified" : (verifiedScores.length < audits.length ? "Verified audits only" : undefined)} gradient="from-purple-500/10 to-black/40" />
         <MetricCard icon="📈" label="Latest Savings" value={latest.totalSavings} prefix="$" gradient="from-emerald-500/10 to-black/40" />
       </div>
 
@@ -299,7 +302,7 @@ function DashboardContent() {
                   Audit {new Date(audit.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
                 </p>
                 <p className="text-xs text-gray-400">
-                  Score: {Math.round(audit.optimizationScore)}/100
+                  {audit.optimizationScore === null ? "Pricing unverified" : `Score: ${Math.round(audit.optimizationScore)}/100`}
                 </p>
               </div>
               <div className="text-right">

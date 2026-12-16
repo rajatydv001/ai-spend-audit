@@ -530,9 +530,14 @@ describe("PDF layout — persisted values are never re-derived", () => {
       expect(all, `${scenario.name}: total optimized`).toContain(money(scenario.result.totalOptimizedSpend));
       expect(all, `${scenario.name}: total savings`).toContain(money(scenario.result.totalSavings));
       expect(all, `${scenario.name}: total annual savings`).toContain(money(scenario.result.totalAnnualSavings));
-      expect(all, `${scenario.name}: optimization score`).toContain(
-        String(Math.round(scenario.result.overallOptimizationScore))
-      );
+      if (scenario.result.tools.some((t) => t.status === "Pricing unverified")) {
+        expect(all, `${scenario.name}: withheld score`).toContain("Optimization Score N/A");
+        expect(all).toContain("Optimization score unavailable");
+      } else {
+        expect(all, `${scenario.name}: optimization score`).toContain(
+          String(Math.round(scenario.result.overallOptimizationScore))
+        );
+      }
     }
   });
 

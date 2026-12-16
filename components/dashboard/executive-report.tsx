@@ -15,6 +15,7 @@ interface ExecutiveReportProps {
 }
 
 export default function ExecutiveReport({ result }: ExecutiveReportProps) {
+  const pricingUnverified = result.tools.some((t) => t.status === "Pricing unverified");
   const savingsPercent = result.totalCurrentSpend > 0
     ? ((result.totalSavings / result.totalCurrentSpend) * 100).toFixed(1)
     : "0";
@@ -45,8 +46,8 @@ export default function ExecutiveReport({ result }: ExecutiveReportProps) {
           {result.tools.length} Tool{result.tools.length !== 1 ? "s" : ""} Analyzed
         </span>
         <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-semibold text-gray-300">
-          <span className={`h-2 w-2 rounded-full ${result.overallOptimizationScore >= 70 ? "bg-green-400" : "bg-amber-400"}`} />
-          Score: {Math.round(result.overallOptimizationScore)}/100
+          <span className={`h-2 w-2 rounded-full ${!pricingUnverified && result.overallOptimizationScore >= 70 ? "bg-green-400" : "bg-amber-400"}`} />
+          {pricingUnverified ? "Pricing unverified" : `Score: ${Math.round(result.overallOptimizationScore)}/100`}
         </span>
         <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-semibold text-gray-300">
           <span className="h-2 w-2 rounded-full bg-emerald-400" />
@@ -66,7 +67,7 @@ export default function ExecutiveReport({ result }: ExecutiveReportProps) {
         />
         <MetricCard
           icon="🔄"
-          label="Optimized Monthly"
+          label={pricingUnverified ? "Projected Monthly" : "Optimized Monthly"}
           value={result.totalOptimizedSpend}
           prefix="$"
           formatter={(v) => v.toLocaleString()}
@@ -100,24 +101,24 @@ export default function ExecutiveReport({ result }: ExecutiveReportProps) {
           <p className="text-xs text-gray-500 uppercase tracking-wider">Optimization Score</p>
           <div className="mt-2 flex items-center justify-center gap-2">
             <span className="text-2xl font-bold text-white">
-              {Math.round(result.overallOptimizationScore)}
+              {pricingUnverified ? "Pending" : Math.round(result.overallOptimizationScore)}
             </span>
-            <span className="text-sm text-gray-400">/100</span>
+            {!pricingUnverified && <span className="text-sm text-gray-400">/100</span>}
           </div>
           <div className="mt-2 h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
             <div
               className="h-full rounded-full bg-gradient-to-r from-blue-400 to-blue-600"
-              style={{ width: `${result.overallOptimizationScore}%` }}
+              style={{ width: `${pricingUnverified ? 0 : result.overallOptimizationScore}%` }}
             />
           </div>
         </div>
         <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] px-4 py-3 text-center">
           <p className="text-xs text-gray-500 uppercase tracking-wider">Tools Optimized</p>
           <p className="mt-2 text-2xl font-bold text-white">
-            {result.tools.filter((t) => t.status !== "Overpaying").length}/{result.tools.length}
+            {result.tools.filter((t) => t.status === "Optimized").length}/{result.tools.length}
           </p>
           <p className="mt-1 text-xs text-gray-400">
-            {result.tools.filter((t) => t.status === "Overpaying").length} need attention
+            {result.tools.filter((t) => t.status !== "Optimized").length} need attention
           </p>
         </div>
         <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] px-4 py-3 text-center">
@@ -128,12 +129,12 @@ export default function ExecutiveReport({ result }: ExecutiveReportProps) {
         <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] px-4 py-3 text-center">
           <p className="text-xs text-gray-500 uppercase tracking-wider">AI Health Status</p>
           <p className={`mt-2 text-lg font-bold ${
-            result.overallOptimizationScore >= 85 ? "text-green-400" :
+            pricingUnverified ? "text-amber-400" : result.overallOptimizationScore >= 85 ? "text-green-400" :
             result.overallOptimizationScore >= 70 ? "text-blue-400" :
             result.overallOptimizationScore >= 50 ? "text-amber-400" :
             "text-red-400"
           }`}>
-            {result.overallOptimizationScore >= 85 ? "Excellent" :
+            {pricingUnverified ? "Pricing unverified" : result.overallOptimizationScore >= 85 ? "Excellent" :
              result.overallOptimizationScore >= 70 ? "Good" :
              result.overallOptimizationScore >= 50 ? "Moderate" :
              "Critical"}

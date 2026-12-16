@@ -53,6 +53,8 @@ class MemoryRateLimitBackend implements RateLimitBackend {
   }
 }
 
+const UPSTASH_REQUEST_TIMEOUT_MS = 2500;
+
 class UpstashRateLimitBackend implements RateLimitBackend {
   constructor(
     private readonly url: string,
@@ -94,6 +96,7 @@ class UpstashRateLimitBackend implements RateLimitBackend {
         method: "POST",
         headers,
         body: JSON.stringify(["INCR", windowKey]),
+        signal: AbortSignal.timeout(UPSTASH_REQUEST_TIMEOUT_MS),
       });
     } catch (error) {
       return onFailure(`unavailable (${(error as Error).message})`);
@@ -134,6 +137,7 @@ class UpstashRateLimitBackend implements RateLimitBackend {
       method: "POST",
       headers,
       body: JSON.stringify(["PEXPIRE", windowKey, windowMs + 1000]),
+      signal: AbortSignal.timeout(UPSTASH_REQUEST_TIMEOUT_MS),
     }).catch(() => undefined);
 
     return { ok: count <= limit, remaining: Math.max(0, limit - count) };

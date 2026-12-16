@@ -112,6 +112,7 @@ function getHealthLabel(score: number): string {
 }
 
 function statusPresentation(status: AuditStatus): { label: string; tone: Rgb; tint: Rgb } {
+  if (status === "Pricing unverified") return { label: "Pricing unverified", tone: AMBER, tint: AMBER_TINT };
   if (status === "Overpaying") return { label: "Review Required", tone: AMBER, tint: AMBER_TINT };
   if (status === "Optimization Available") {
     return { label: "Savings Opportunity", tone: AMBER, tint: AMBER_TINT };
@@ -161,6 +162,7 @@ export async function generatePdfReport(
   const orgName = meta.organizationName || "Your Organization";
   const hasSavings = result.totalSavings > 0;
   const score = Math.max(0, Math.min(100, result.overallOptimizationScore));
+  const pricingUnverified = result.tools.some((t) => t.status === "Pricing unverified");
   const scoreText = String(Math.round(result.overallOptimizationScore));
   const toolWord = result.tools.length === 1 ? "tool" : "tools";
   const overpayingCount = result.tools.filter((t) => t.status === "Overpaying").length;
@@ -470,11 +472,11 @@ export async function generatePdfReport(
     },
     {
       label: "Optimization Score",
-      value: scoreText,
-      unit: "/100",
-      sub: `Efficiency band · ${getHealthLabel(score)}`,
+      value: pricingUnverified ? "N/A" : scoreText,
+      unit: pricingUnverified ? "" : "/100",
+      sub: pricingUnverified ? "Pricing unverified" : `Efficiency band · ${getHealthLabel(score)}`,
       accent: false,
-      bar: true,
+      bar: !pricingUnverified,
     },
     {
       label: "Tools Analyzed",
@@ -600,7 +602,7 @@ export async function generatePdfReport(
 
   // Neutral explanation of the persisted score so that a maximum score is never
   // presented as proof that every possible optimization has been exhausted.
-  const scoreNote =
+  const scoreNote = pricingUnverified ? "Optimization score unavailable because some current pricing could not be verified." :
     "Score reflects verified savings relative to the current configuration. " +
     (Math.round(result.overallOptimizationScore) >= 100
       ? `A score of ${scoreText}/100 means this audit identified no verified savings opportunity; it is not a guarantee that every possible optimization has been found.`

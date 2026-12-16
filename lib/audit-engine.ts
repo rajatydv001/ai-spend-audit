@@ -1,5 +1,5 @@
 // Types
-export type AuditStatus = "Overpaying" | "Optimization Available" | "Optimized";
+export type AuditStatus = "Overpaying" | "Optimization Available" | "Optimized" | "Pricing unverified";
 
 export interface ToolPricingPlan {
   name: string;
@@ -325,7 +325,8 @@ function generateExecutiveSummary(
   totalSavings: number,
   annualSavings: number,
   totalSpend: number,
-  overpayingCount: number
+  overpayingCount: number,
+  unverifiedCount: number
 ): string {
   // Determine health status
   let healthStatus: string;
@@ -348,6 +349,13 @@ function generateExecutiveSummary(
   } else {
     const savingsPercentage = ((totalSavings / totalSpend) * 100).toFixed(1);
     optimizationMessage = `Your AI stack shows ${healthStatus} optimization health. By implementing our recommendations, you could reduce spending by ${savingsPercentage}%, saving $${totalSavings}/mo ($${annualSavings}/year).`;
+  }
+
+  if (unverifiedCount > 0) {
+    optimizationMessage = `Pricing could not be verified for ${unverifiedCount} of ${toolCount} tools. ` +
+      (totalSavings > 0
+        ? `Verified comparisons identified $${totalSavings}/mo ($${annualSavings}/year) in potential savings.`
+        : "No verified savings were identified. Unverified pricing does not mean your stack is optimized.");
   }
 
   // Build recommendation message
@@ -424,7 +432,8 @@ function auditSingleTool(
   const optimizationScore = calculateOptimizationScore(savings, spend);
 
   let status: AuditStatus = "Optimized";
-  if (savings > 20) status = "Overpaying";
+  if (optimal?.noReplacementReason === "unverified_current") status = "Pricing unverified";
+  else if (savings > 20) status = "Overpaying";
   else if (savings > 5) status = "Optimization Available";
 
   const recommendation = generateRecommendation(tool, spend, users, optimal);
@@ -552,7 +561,8 @@ export function generateAggregateAudit(
     totalSavings,
     totalSavings * 12,
     totalCurrentSpend,
-    overpayingCount
+    overpayingCount,
+    toolResults.filter((t) => t.status === "Pricing unverified").length
   );
 
   // Savings Rate: monthly savings / current monthly spend * 100 (compare like

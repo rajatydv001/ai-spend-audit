@@ -864,3 +864,17 @@ describe("verified replacement rules", () => {
     expect(chatgpt.recommendation).toContain("not verified");
   });
 });
+
+describe("unverified current pricing", () => {
+  it("reports unverified pricing separately from optimized spend", () => {
+    const result = generateAggregateAudit([
+      { tool: "ChatGPT", plan: "Plus", spend: 100, users: 2 },
+    ], new Date("2026-12-16T00:00:00Z"));
+    expect(result.tools[0].status).toBe("Pricing unverified");
+    expect(result.totalSavings).toBe(0);
+    expect(result.totalOptimizedSpend).toBe(100);
+    expect(result.teamEfficiencyScore).toBe(0);
+    expect(result.summary).toContain("Pricing could not be verified");
+    expect(result.summary).not.toContain("excellent optimization health");
+  });
+});

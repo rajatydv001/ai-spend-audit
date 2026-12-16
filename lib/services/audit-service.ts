@@ -102,7 +102,7 @@ export async function createAuditWithinLimit(
 }
 
 export async function getAuditsByUser(userId: string, organizationId?: string | null) {
-  return prisma.audit.findMany({
+  const audits = await prisma.audit.findMany({
     where: {
       OR: [{ userId }, ...(organizationId ? [{ organizationId }] : [])],
     },
@@ -124,6 +124,18 @@ export async function getAuditsByUser(userId: string, organizationId?: string | 
       _count: { select: { savedReports: true } },
     },
   });
+  return audits.map((audit) => ({
+    ...audit,
+    // Older rows used "Optimized" even when their stored recommendation
+    // explicitly said the current list price was unverified.
+    optimizationScore: audit.tools.some(
+      (tool) =>
+        tool.status === "Pricing unverified" ||
+        tool.recommendation.includes("list price is not verified against an official source")
+    )
+      ? null
+      : audit.optimizationScore,
+  }));
 }
 
 export async function getAuditById(id: string, userId: string, organizationId?: string | null) {

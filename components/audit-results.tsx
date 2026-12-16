@@ -17,6 +17,8 @@ export default function AuditResults({ result }: AuditResultsProps) {
     (t) => t.status === "Optimization Available"
   ).length;
 
+  const pricingUnverified = result.tools.some((t) => t.status === "Pricing unverified");
+
   return (
     <motion.div
       key="audit-results"
@@ -52,12 +54,12 @@ export default function AuditResults({ result }: AuditResultsProps) {
             </div>
             <div className="mt-4">
               <p className="text-4xl font-bold text-white">
-                {Math.round(result.overallOptimizationScore)}
-                <span className="text-xl text-gray-400 font-normal">/100</span>
+                {pricingUnverified ? "Pending" : Math.round(result.overallOptimizationScore)}
+                {!pricingUnverified && <span className="text-xl text-gray-400 font-normal">/100</span>}
               </p>
-              <div className="mt-3 h-1 w-full rounded-full bg-white/10 overflow-hidden">
+              {pricingUnverified ? <p className="mt-2 text-sm text-gray-400">Pricing unverified</p> : <div className="mt-3 h-1 w-full rounded-full bg-white/10 overflow-hidden">
                 <div className="h-full rounded-full bg-gradient-to-r from-blue-400 to-blue-600" style={{ width: `${result.overallOptimizationScore}%` }} />
-              </div>
+              </div>}
             </div>
           </div>
         </div>
@@ -171,7 +173,7 @@ export default function AuditResults({ result }: AuditResultsProps) {
                     <div className="flex items-center gap-3">
                       <h4 className="text-lg font-semibold text-white">{tool.tool}</h4>
                       <Badge
-                        variant={tool.status === "Overpaying" ? "error" : tool.status === "Optimization Available" ? "warning" : "success"}
+                        variant={tool.status === "Overpaying" ? "error" : tool.status === "Optimized" ? "success" : "warning"}
                       >
                         {tool.status}
                       </Badge>
@@ -191,7 +193,7 @@ export default function AuditResults({ result }: AuditResultsProps) {
                     <p className="mt-2 text-2xl font-bold text-white">${tool.currentSpend}<span className="text-xs text-gray-400 font-normal">/mo</span></p>
                   </div>
                   <div className="rounded-xl bg-green-500/5 border border-green-500/20 p-3">
-                    <p className="text-xs text-green-300 uppercase tracking-wider">Optimized</p>
+                    <p className="text-xs text-green-300 uppercase tracking-wider">{tool.status === "Pricing unverified" ? "Unchanged" : "Optimized"}</p>
                     <p className="mt-2 text-2xl font-bold text-green-400">${tool.optimizedSpend}<span className="text-xs text-green-300 font-normal">/mo</span></p>
                   </div>
                 </div>

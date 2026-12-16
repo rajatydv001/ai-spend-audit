@@ -13,7 +13,7 @@ interface AuditRecord {
   createdAt: string;
   totalCurrentSpend: number;
   totalSavings: number;
-  optimizationScore: number;
+  optimizationScore: number | null;
   summary: string;
   tools: { name: string; status: string; savings: number }[];
   _count: { savedReports: number };
@@ -114,7 +114,7 @@ export default function AuditsPage() {
                   <p className="text-sm text-gray-400 line-clamp-2">{audit.summary}</p>
                   <div className="flex flex-wrap gap-2">
                     <span className="text-xs text-gray-500">
-                      Score: <span className="text-white font-medium">{Math.round(audit.optimizationScore)}/100</span>
+                      {audit.optimizationScore === null ? "Pricing unverified" : <>Score: <span className="text-white font-medium">{Math.round(audit.optimizationScore)}/100</span></>}
                     </span>
                     {overpayingCount > 0 && (
                       <span className="text-xs text-red-400">{overpayingCount} overpaying</span>

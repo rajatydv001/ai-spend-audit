@@ -188,6 +188,21 @@ describe("createAuditWithinLimit", () => {
 });
 
 describe("getAuditsByUser / getAuditById", () => {
+  it("withholds saved scores for mixed and legacy unverified audits", async () => {
+    const verified = { status: "Optimized", recommendation: "No eligible downgrade." };
+    const legacy = {
+      status: "Optimized",
+      recommendation: "Plus's list price is not verified against an official source.",
+    };
+    findMany.mockResolvedValue([
+      { id: "mixed", optimizationScore: 100, tools: [verified, { ...legacy, status: "Pricing unverified" }] },
+      { id: "legacy", optimizationScore: 100, tools: [legacy] },
+      { id: "verified", optimizationScore: 91, tools: [verified] },
+    ]);
+    const audits = await getAuditsByUser("user-1");
+    expect(audits.map(({ optimizationScore }) => optimizationScore)).toEqual([null, null, 91]);
+  });
+
   it("scopes to the session user's own audits", async () => {
     findMany.mockResolvedValue([]);
     await getAuditsByUser("user-1");

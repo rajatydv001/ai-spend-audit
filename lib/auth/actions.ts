@@ -55,6 +55,8 @@ const SignupSchema = AuthSchema.extend({
 // Deliberately generic so a signup collision does not confirm whether an email
 // is already registered (account enumeration). The specific reason is recorded
 // only in the internal audit log.
+const GENERIC_LOGIN_RETRY = "Sign-in is temporarily unavailable. Please try again.";
+
 const GENERIC_SIGNUP_ERROR = "We couldn't create your account. Please try again.";
 
 // Rate-limit dimensions. The IP bucket stops a single source from spraying many
@@ -244,24 +246,30 @@ export async function loginAction(
   });
 
   const ip = await getRequestIp();
+  logAuth("login_started", undefined, ip);
   // Two dimensions, both enforced: a single IP cannot spray many accounts
   // (20/min), and a single account cannot be brute-forced (10 per 15 min) —
   // even by many IPs, and even when no distinct IP is resolvable. Neither
   // bucket is global, so one user's traffic cannot block unrelated users.
-  const ipCheck = await rateLimit(`auth:login:ip:${ip}`, 20, 60 * 1000);
-  if (!ipCheck.ok) {
-    logAuth("login_rate_limited", { status: "rejected", bucket: "ip" }, ip);
-    return { errors: { _form: ["Too many login attempts. Please try again later."] } };
-  }
-  const rawEmail = String(formData.get("email") ?? "").trim().toLowerCase();
-  const emailCheck = await rateLimit(
-    `auth:login:email:${emailKey(rawEmail)}`,
-    10,
-    15 * 60 * 1000
-  );
-  if (!emailCheck.ok) {
-    logAuth("login_rate_limited", { status: "rejected", bucket: "email" }, ip);
-    return { errors: { _form: ["Too many login attempts. Please try again later."] } };
+  try {
+    const ipCheck = await rateLimit(`auth:login:ip:${ip}`, 20, 60 * 1000);
+    if (!ipCheck.ok) {
+      logAuth("login_rate_limited", { status: "rejected", bucket: "ip" }, ip);
+      return { errors: { _form: ["Too many login attempts. Please try again later."] } };
+    }
+    const rawEmail = String(formData.get("email") ?? "").trim().toLowerCase();
+    const emailCheck = await rateLimit(
+      `auth:login:email:${emailKey(rawEmail)}`,
+      10,
+      15 * 60 * 1000
+    );
+    if (!emailCheck.ok) {
+      logAuth("login_rate_limited", { status: "rejected", bucket: "email" }, ip);
+      return { errors: { _form: ["Too many login attempts. Please try again later."] } };
+    }
+  } catch {
+    logAuth("login_rate_limit_unavailable", { reason: "backend-unavailable" }, ip);
+    return { errors: { _form: [GENERIC_LOGIN_RETRY] } };
   }
 
   if (!validated.success) {
@@ -274,9 +282,9 @@ export async function loginAction(
   let user;
   try {
     user = await prisma.user.findUnique({ where: { email } });
-  } catch (error) {
+  } catch {
     logAuth("login_db_error", { reason: "db-failure" }, ip);
-    throw error;
+    return { errors: { _form: [GENERIC_LOGIN_RETRY] } };
   }
   if (!user?.passwordHash) {
     await createAuditLog({
@@ -292,9 +300,9 @@ export async function loginAction(
   let passwordValid: boolean;
   try {
     passwordValid = await bcrypt.compare(password, user.passwordHash);
-  } catch (error) {
+  } catch {
     logAuth("login_db_error", { reason: "verify-failure" }, ip);
-    throw error;
+    return { errors: { _form: [GENERIC_LOGIN_RETRY] } };
   }
   if (!passwordValid) {
     await createAuditLog({
@@ -317,10 +325,11 @@ export async function loginAction(
 
   try {
     await establishSession(user.id);
-  } catch (error) {
+  } catch {
     logAuth("login_session_error", { reason: "session-creation" }, ip);
-    throw error;
+    return { errors: { _form: [GENERIC_LOGIN_RETRY] } };
   }
+  logAuth("login_succeeded", undefined, ip);
   redirect(safeRedirectPath(formData.get("next")) ?? "/dashboard");
 }
 

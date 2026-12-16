@@ -15,7 +15,7 @@ vi.mock("@/lib/auth/session", () => ({
 }));
 
 import { signupAction, loginAction } from "@/lib/auth/actions";
-import { clearRateLimits } from "@/lib/services/rate-limit";
+import { clearRateLimits, resetRateLimitBackendForTests } from "@/lib/services/rate-limit";
 
 const emptyForm = () => new FormData();
 
@@ -69,6 +69,24 @@ describe("auth action rate limiting", () => {
     } finally {
       vi.useRealTimers();
       clearRateLimits();
+    }
+  });
+
+  it("stays fail-closed and shows a retry message when production Redis fails", async () => {
+    vi.stubEnv("UPSTASH_REDIS_REST_URL", "https://redis.example.test");
+    vi.stubEnv("UPSTASH_REDIS_REST_TOKEN", "test-token");
+    vi.stubEnv("NODE_ENV", "production");
+    resetRateLimitBackendForTests();
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("timeout"));
+    try {
+      const response = await loginAction(undefined, emptyForm());
+      expect(response?.errors?._form).toEqual(["Sign-in is temporarily unavailable. Please try again."]);
+      expect(fetchMock.mock.calls[0]?.[1]?.signal).toBeInstanceOf(AbortSignal);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    } finally {
+      fetchMock.mockRestore();
+      vi.unstubAllEnvs();
+      resetRateLimitBackendForTests();
     }
   });
 

@@ -12,7 +12,7 @@ interface ReportAudit {
   id: string;
   createdAt: string;
   tools?: { name: string; status: string; savings: number }[];
-  optimizationScore: number;
+  optimizationScore: number | null;
   totalSavings: number;
 }
 
@@ -157,7 +157,7 @@ export default function ReportsPage() {
             <p className="text-sm font-medium text-white">
               Audit Report — {new Date(audit.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
             </p>
-            <p className="text-xs text-gray-400 mt-1">Score: {Math.round(audit.optimizationScore)}/100</p>
+            <p className="text-xs text-gray-400 mt-1">{audit.optimizationScore === null ? "Pricing unverified" : `Score: ${Math.round(audit.optimizationScore)}/100`}</p>
             <p className="text-lg font-bold text-green-400 mt-3">${audit.totalSavings}<span className="text-xs text-gray-400 font-normal">/mo</span></p>
             <button
               onClick={() => handleDownload(audit)}

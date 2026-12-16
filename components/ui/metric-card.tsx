@@ -7,7 +7,7 @@ import AnimatedCounter from "@/components/dashboard/animated-counter";
 interface MetricCardProps {
   icon: string;
   label: string;
-  value: number;
+  value: number | null;
   prefix?: string;
   suffix?: string;
   formatter?: (v: number) => string;
@@ -54,7 +54,7 @@ export default function MetricCard({
         </div>
         <div className="mt-4 flex items-baseline gap-2">
           <p className="text-4xl font-bold text-white">
-            <AnimatedCounter to={value} suffix={suffix} prefix={prefix} formatter={formatter} />
+            {value === null ? "Pending" : <AnimatedCounter to={value} suffix={suffix} prefix={prefix} formatter={formatter} />}
           </p>
           {trend && (
             <span className={`text-sm font-medium ${trendColors[trend]}`}>

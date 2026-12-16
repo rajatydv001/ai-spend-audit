@@ -43,7 +43,7 @@ export function auditRowToResult(audit: {
 
   const tools: ToolAuditResult[] = (audit.tools ?? []).map((t) => ({
     tool: t.name,
-    status: (["Overpaying", "Optimization Available", "Optimized"] as AuditStatus[]).includes(
+    status: (["Overpaying", "Optimization Available", "Optimized", "Pricing unverified"] as AuditStatus[]).includes(
       t.status as AuditStatus
     )
       ? (t.status as AuditStatus)

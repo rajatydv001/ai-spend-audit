@@ -15,7 +15,7 @@ interface TeamAnalyticsProps {
 }
 
 export default function TeamAnalytics({ result }: TeamAnalyticsProps) {
-  const totalOptimizedCount = result.tools.filter((t) => t.status !== "Overpaying").length;
+  const totalOptimizedCount = result.tools.filter((t) => t.status === "Optimized").length;
   const efficiencyScore = result.tools.length > 0
     ? Math.round((totalOptimizedCount / result.tools.length) * 100)
     : 100;
@@ -126,12 +126,12 @@ export default function TeamAnalytics({ result }: TeamAnalyticsProps) {
                 <div key={i} className="flex items-center gap-2 rounded-xl border border-white/[0.06] bg-white/[0.03] px-4 py-3">
                   <span className={`h-3 w-3 rounded-full ${
                     t.status === "Overpaying" ? "bg-red-400" :
-                    t.status === "Optimization Available" ? "bg-amber-400" : "bg-green-400"
+                    t.status !== "Optimized" ? "bg-amber-400" : "bg-green-400"
                   }`} />
                   <span className="text-sm text-gray-300">{t.tool}</span>
                   <span className={`text-xs font-medium ${
                     t.status === "Overpaying" ? "text-red-300" :
-                    t.status === "Optimization Available" ? "text-amber-300" : "text-green-300"
+                    t.status !== "Optimized" ? "text-amber-300" : "text-green-300"
                   }`}>{t.status}</span>
                 </div>
               ))}

@@ -473,10 +473,10 @@ export async function generatePdfReport(
     {
       label: "Optimization Score",
       value: pricingUnverified ? "N/A" : scoreText,
-      unit: "/100",
-      sub: `Efficiency band · ${getHealthLabel(score)}`,
+      unit: pricingUnverified ? "" : "/100",
+      sub: pricingUnverified ? "Pricing unverified" : `Efficiency band · ${getHealthLabel(score)}`,
       accent: false,
-      bar: true,
+      bar: !pricingUnverified,
     },
     {
       label: "Tools Analyzed",
